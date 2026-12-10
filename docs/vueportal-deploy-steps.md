@@ -440,3 +440,18 @@ Order: careers portal first, then vueportal, then React, then the exam app.
    Grant `careers-online-exam-send` / `-results` / `-settings` to the recruitment roles (Administrator has them).
 3. **React**: deploy (`2552163` … `b3f7163`).
 4. **recruitment-exam** → SiteGround subdomain: build with the production `VITE_API_BASE_URL`, upload `dist/` (with `.htaccess`), SSL — its README.
+
+## Meeting items (2026-12-10)
+
+Not committed (left for review). Migrations **not run locally** yet.
+
+1. **vueportal**: deploy; `composer dump-autoload` (new seeders, command, services);
+   `php artisan migrate --path=database/migrations/new/2026_12_10_100000_add_kpi_evaluation_id_to_employee_key_performances_table.php --force`;
+   `php artisan db:seed --class=PermissionSeeder` (`employee-master-data-careers-synced`); `php artisan db:seed --class=EmployeeListPermissionSeeder` (careers-synced →
+   HRIS Administrator / Employee Master Data Administrator / Recruitment & Hiring; for-regularization → Branch Manager);
+   `php artisan permission:cache-reset`; then `php artisan kpi:sync-monthly-grades` once (copies already-approved
+   one-month KPI evaluations into Monthly Key Performance). Check `public/wysiwyg` is writable (copied requirement files).
+2. **recruitment-portal**: deploy; `php artisan migrate --path=database/migrations/2026_12_10_100000_add_timer_enabled_to_exams_table.php --force`;
+   `npm run prod` (referral → read-only "Employee Referral" sourcing channel). Until the migration runs every exam stays timed.
+3. **recruitment-exam**: build and deploy (`npm ci && npm run build`) — shows "No time limit" for untimed exams.
+4. **React**: deploy. Then in the app: Recruitment → Setup → Online Exam → set each exam's Timer / minutes → Save timers.
