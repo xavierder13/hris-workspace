@@ -111,13 +111,14 @@ Before production:
 - Tell payroll: migration `2026_10_15_110000` gives existing settings a
   30-min OT minimum / 15-min rounding (changes OT pay after deploy).
 
-Meeting items 2026-12-10 (built, **uncommitted** in vueportal / React / recruitment-portal / recruitment-exam, for review;
+Meeting items 2026-12-10 (built and pushed 2026-12-10: vueportal F-HRIS-Staging `d5cd34a`..`7266f11`, React
+`f1f84d7`..`2fdc401`, portal `b160c2c` `6d1824b`, exam `c194329`; migrations not run;
 deploy steps in `vueportal-deploy-steps.md` "Meeting items (2026-12-10)"): exam timer per exam, MRF Agency + optional gender/age + Hiring Status column, Download Sample templates, referral → sourcing
 channel, KPI → Monthly Key Performance grade, Sync Hired copies portal requirement files, careers-synced / For
 Regularization permissions, template Active/Inactive fix, Regularization file filter, NTE / Disciplinary 2 columns, green
 tabs "…" button. Lint/build + service-level tests done; **browser-test** all of them. Port to hris-api.
 Ticketing is **parked** for a separate web app: local branches `F-Ticketing-HRIS-Staging-Xavier` (vueportal `81b904c`)
-and `F-Ticketing-Master-Xavier` (React `438d941`), not pushed, migrations not run — reuse as the reference for the new app.
+and `F-Ticketing-Master-Xavier` (React `438d941`), pushed, migrations not run — reuse as the reference for the new app.
 
 Referral Codes referrals view + Referred Applicants / Referred Employees pages + "referred by" on the New Hired sync and its backfill (2026-11-20,
 built, browser-tested 14/14 and pushed 2026-11-26 — vueportal `088ef3a`, portal `a86f288`, React `9d58f1b`/`c38165d`): run its deploy steps;
