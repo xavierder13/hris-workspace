@@ -26,8 +26,7 @@ commit and the files below) and delete what is no longer open.
   DTR, My Attendance.** Then 7 Payroll, 8 Separation, 9 Cut-over (list below).
 - Repos (check before relying on it): GitHub `xavierder13/hris-api`
   `master`; recruitment-portal `master` has an uncommitted
-  `docker-compose.yml` change and vueportal an uncommitted `app/User.php`
-  `guard_name` change, both the user's — ask before committing or cleaning.
+  `docker-compose.yml` change, the user's — ask before committing or cleaning.
 
 ## hris-api port
 
@@ -131,6 +130,32 @@ locked steps 2–5 for everyone (React `42a6159`), portal emails sent from "apik
 key is rejected — new key + verified sender needed before mail can be tested). TEST applicants 31903–31908 (one per
 stage, user's email / mobile) are in the local careers DB — delete when done. Exam questions are
 edited in `OnlineExamSeeder` only (no editor UI); SMS for exam links not built. Port to hris-api.
+
+Requirement files: recruitment → Employee Master Data (user request 2026-12-12; **planned, not built**). Today New Hired
+→ Sync copies a new hire's portal files (vueportal `f981c61`, `CareersRequirementService`); hires synced earlier, late
+uploads and failed copies can't be pulled: logged applicants leave the New Hired list, and
+`employee_new_hired_sync_logs` keeps only the applicant id.
+- **Rules (user's decision) — every pull: new sync, backfill, per-employee button:**
+  1. Once synced, the file is **deleted from the recruitment portal**.
+  2. **Confirm the file is at its destination before deleting it** completely from the portal. Not confirmed = the
+     portal file stays and is reported.
+- To build:
+  1. Sync log gets `employee_id` (migration), filled on every new sync.
+  2. Move the matching in `EmployeeReferralService::syncReferredEmployees()` (code → sync time → name + middle name +
+     birthdate → name + birthdate; one clear match only) to a shared service; use it to fill the old log rows. The
+     unmatched / ambiguous are listed for HR to link by hand.
+  3. **Sync Requirements from Careers** (Administrator, Sync & Updates): preview (matched, unmatched, files to copy),
+     then copy in batches (1,842 log rows at the hris-api copy).
+  4. **Pull files from Careers** button on the employee record (late uploads, failed copies).
+  5. Copy → confirm → delete for the rules above. Proposed check: the file exists on the `webportal-vue` disk, its size /
+     checksum equals the portal's, and its `EmployeeMasterDataFile` row is saved. Today `copy()` ignores a failed
+     `Storage::put()` and still saves the row — fix first. Needs a new portal gateway endpoint: `file_delete` refuses
+     the Resume and any file after the Final Interview is passed, i.e. every hire's. Log each deletion.
+  6. Port to hris-api (its New Hired sync has no file copy yet).
+- Watch: never re-send old applicants through `sync_hired` (a corrected name / birthdate creates a second employee);
+  skipped types (e.g. `.doc`) and failed copies are never deleted from the portal; documents HR already uploaded by hand
+  would be duplicated; the gateway needs a signed-in HRIS user (a plain artisan command is refused); portal screens /
+  exports that list a hire's requirements will show none after deletion; back up the portal files before the first run.
 
 To fix / build (not scheduled):
 - LOW: the pending-filings bell count isn't user-scoped; imports have no file
