@@ -21,13 +21,19 @@ commit and the files below) and delete what is no longer open.
   asset, biometric devices, My Workspace. Production still needs the
   deploy steps (`docs/vueportal-deploy-steps.md`); the careers-portal
   certificate fix (2026-11-19) is deployed and verified.
+- **React on `webportal-server`** (192.168.1.19, 2026-11-20): **http://192.168.1.19:174**,
+  `/var/www/docker-projects/hris-web` (root; `sudo -i`), container `hris_web_prod_app`
+  (`docker-compose.prod.yml`). `.env`: `VITE_API_BASE_URL=http://192.168.1.19:167/api,https://portal.addessahub.com/api`
+  (LAN first, public fallback), `WEB_BIND=0.0.0.0`, `WEB_PORT=174`. GitHub: read-only deploy key with a
+  passphrase (asked on every pull), `/root/.ssh/reactjs-ant-design`, alias `git@github-reactjs-ant-design:…`;
+  `pull.ff only` set for root. Update: `git pull` → `docker compose -f docker-compose.prod.yml up -d --build`.
+  The referral pages need the vueportal / recruitment-portal referral changes deployed first (vueportal `088ef3a`, portal `a86f288`, pushed 2026-11-26).
 - **hris-api** (Laravel 13 port of vueportal's HRIS backend): phases 0–6c
   built (175 tests), each contract-checked against vueportal. **Next: 6d —
   DTR, My Attendance.** Then 7 Payroll, 8 Separation, 9 Cut-over (list below).
 - Repos (check before relying on it): GitHub `xavierder13/hris-api`
-  `master`; recruitment-portal `master` has local commits / an uncommitted
-  `docker-compose.yml` change / a stash that are the user's — ask before
-  pushing or cleaning.
+  `master`; recruitment-portal `master` = `61d40a8`, deployed to production
+  2026-12-02 (only `public/mix-manifest.json` is modified locally — a build file).
 
 ## hris-api port
 
@@ -144,7 +150,27 @@ Migrations not run locally (blocked here — user to run), so none of it is live
 MRF import in a rolled-back transaction, exam scoring); browser-test all five after migrating. Exam questions are
 edited in `OnlineExamSeeder` only (no editor UI); SMS for exam links not built. Port to hris-api.
 
+Screening endorsement + per-stage status permissions (2026-12-02; portal `61d40a8` DEPLOYED to production 2026-12-02 — confirm
+its seeders; vueportal `3b33458` / React `1884091` pushed 2026-12-14, not deployed; deploy steps in `docs/vueportal-deploy-steps.md`): Screening Passed → optional "Endorse to
+Branch"; that branch sees the applicant with the list permission of its current phase and changes it with the stage permissions
+(`jobapplicants-` / `careers-<stage>-change-status`); endorsed branch pre-filled in Initial Interview Branch Preference. Phase roles
+(`Recruitment - <phase>`), portal `dashboard-view`, portal Role pages like vueportal's. Failed rows by `careers-failed-list`.
+Open: Failed Remarks exist only in the HRIS screens (not the portal's own); React browser test. Port to hris-api.
+
 To fix / build (not scheduled):
+- Daily OT hours limit (company memo; 2026-12-07; pushed vueportal F-HRIS-Staging `566f7e2`, React `93a819b`; not deployed):
+  Time & Leave → Setup → OT Hours Limits; per date + branches, day total (pending + approved) ≤ max, no
+  override, also blocks approval; Remarks / Notes (HR only); help topic `ot-hours-limit` ships with the Help Center. Migrated +
+  seeded locally; rule 13/13 (tinker), API check, and OT filing / edit / approval end to end (HR, own filing, a
+  real approver — 16 cases) passed; no browser test yet.
+- Help Center (2026-12-07, pushed 2026-12-14: vueportal `1e1cfc3`, React `bc2122f`; not deployed): the Payroll Assistant became the
+  overall help — `/help` + top-bar ? / F1 for every user, topics per module filtered by permission, "On this page",
+  managers edit any module (`help-center-manage`). 23 new topics (`HelpCenterTopicSeeder`). Migrated + seeded
+  locally, API live check passed; no browser test yet. Deploy steps in `docs/vueportal-deploy-steps.md`. Port both to hris-api.
+- Visit log (2026-12-07, pushed 2026-12-14: recruitment-portal `2cab386`; not deployed): every request
+  reaching Laravel → `visit_logs` (IP, X-Forwarded-For, method, masked path, route, redacted query, status, ms,
+  user, UA, referer origin+path) via global `LogVisit`; `visit-logs:prune` daily (90 days). Migrated + live-tested
+  locally. Later: GeoLite2 region, stats page, alerts/blocking. Deploy steps in `docs/vueportal-deploy-steps.md`.
 - LOW: the pending-filings bell count isn't user-scoped; imports have no file
   type / size / row cap.
 - Daily-rate employees: contribution preview and daily Retro Salary from the

@@ -113,7 +113,7 @@ has run in production, mark it DEPLOYED (or delete it).
      local run was 14. Rehires whose only rehire record is a newer Date Employed are
      now kept active.
    - **Next morning:** check `storage/logs/schedule.log` and the Resigned list.
-8. **Session Settings** (vueportal `5e32090` + login fix `3742574`; React
+8. **Session Settings** (vueportal `5e32090` + login fix `3742574` + layout `450f4bd`; React
    `ff3ca03`, `7f191df`):
    migrate `database/migrations/new/2026_10_24_100000_create_session_settings_table.php`
    by path, deploy the code, `npm run prod` in vueportal (its Vue idle
@@ -167,12 +167,9 @@ has run in production, mark it DEPLOYED (or delete it).
    Accounts.
 11. **Audit trail: Employee Master Data + careers portal** (pushed 2026-10-20:
    vueportal `2a1ad6d`, recruitment-portal `ff0ed19`, React `15f804c`). **Careers portal
-   first:** run `database/migrations/2026_10_20_120000_fix_activity_log_id_auto_increment.php`
-   by path **before** deploying the portal code — the imported
-   `activity_log` table has no AUTO_INCREMENT locally (check production
-   with `SHOW CREATE TABLE activity_log`); without it every portal staff
-   save fails once logging is on. Then deploy the portal, then vueportal and
-   React. No vueportal migration or permission (uses `activity-logs`).
+   part DEPLOYED 2026-12-02** (code + `2026_10_20_120000_fix_activity_log_id_auto_increment`
+   migration, with the portal `master` deploy below). Still pending: vueportal and React.
+   No vueportal migration or permission (uses `activity-logs`).
 12. **Regularization interviews + computed regularization date + Overdue
    lists** (pushed 2026-10-20: vueportal `6729c03`, `ed83584`; React
    `c7fd2d8`, `25eba97`). Migration by
@@ -422,24 +419,122 @@ Assigned Settings → "Night diff. from / to"; must cover 10 PM – 6 AM.
 
 ## Recruitment data gateway (recruitment-portal + vueportal)
 **Deploy (either order works):**
-1. Portal code.
-2. Portal `.env`: `HRIS_GATEWAY_EMAIL=<vueportal's CAREERS_API_EMAIL>`, then `php artisan config:clear`. Copy the value from **production** vueportal's `.env`: any other email makes every HRIS recruitment screen return 401. Leaving it unset is safe (old any-Administrator rule) until it can be checked.
+1. Portal code — DEPLOYED 2026-12-02 (portal `master` `61d40a8`).
+2. Portal `.env` (confirm it is set on production): `HRIS_GATEWAY_EMAIL=<vueportal's CAREERS_API_EMAIL>`, then `php artisan config:clear`. Copy the value from **production** vueportal's `.env`: any other email makes every HRIS recruitment screen return 401. Leaving it unset is safe (old any-Administrator rule) until it can be checked.
 3. vueportal code.
 
 HRIS Branch Managers still need a portal Branch Manager account with the same email (1 of 74 locally lacks one).
+
+## Referral Codes — referrals view + "referred by" on hired sync (2026-11-20)
+**Deploy:** portal code first (it adds `referral_code` to the applicant rows and the `recruitment_gateway/referral_applicants` route) — portal
+code DEPLOYED 2026-12-02 (`master` `61d40a8`; `2026_08_10_*` referral migrations run). Then vueportal:
+1. Migrate by path: `2026_11_20_100000` (employee_master_data `referred_by_code`, `referred_by_employee_id`). It must run **before or with** the code, or the New Hired sync fails.
+2. Run PermissionSeeder (new: `employee-referral-view-referrals`, `employee-referral-employee-list`) and grant them to the HR roles that should see referred applicants / employees.
+3. React build.
+4. As Administrator, run Human Resource → Sync & Updates → **Sync Referred Employees** once to fill "referred by" for past hires.
 
 ## New recruitment process (2026-11-25)
 
 Order: careers portal first, then vueportal, then React, then the exam app.
 
-1. **recruitment-portal**: deploy `9e9abaf` + `61fa334`; `php artisan migrate --path=database/migrations/2026_11_25_100000_add_failed_remarks_to_applicants_table.php`
-   and `--path=database/migrations/2026_11_25_110000_create_online_exam_tables.php`; `composer dump-autoload`;
-   `php artisan db:seed --class=OnlineExamSeeder`; `.env` `EXAM_APP_URL=https://exam.<domain>`; `php artisan config:clear`.
+1. **recruitment-portal** — code and both migrations DEPLOYED 2026-12-02 (`master` `61d40a8`). Confirm on production:
+   `/usr/local/bin/php artisan db:seed --class=OnlineExamSeeder --force` ran (re-running is safe); `.env`
+   `EXAM_APP_URL=https://exam.<domain>` once the exam app is up, then `/usr/local/bin/php artisan config:cache`.
+   Failed Remarks are entered in the HRIS (React) only — the portal's own screens have no field for them.
 2. **vueportal**: deploy `301a0ec`, `bc42a96`, `ef454c6`; `php artisan migrate --path=database/migrations/new/2026_11_25_100000_add_asset_type_to_company_assets_table.php`;
    `php artisan db:seed --class=PermissionSeeder`; `php artisan db:seed --class=ManpowerRequestRoleSeeder`.
    Grant `careers-online-exam-send` / `-results` / `-settings` to the recruitment roles (Administrator has them).
 3. **React**: deploy (`2552163` … `b3f7163`).
 4. **recruitment-exam** → SiteGround subdomain: build with the production `VITE_API_BASE_URL`, upload `dist/` (with `.htaccess`), SSL — its README.
+
+## Screening endorsement + per-stage status permissions (2026-12-02)
+
+Order: careers portal, then vueportal, then React. Each app's seeder must run with its deploy — until then
+nobody (portal) or only an Administrator (vueportal) passes the new per-stage status check.
+vueportal `3b33458` / React `1884091` pushed 2026-12-14 (they complete the older `6ec5f9e` / `22d335e` — deploy them together).
+
+1. **recruitment-portal** — code (`master` `61d40a8`) and the `2026_12_02_100000_add_endorsed_branch_id_to_applicants_table`
+   migration DEPLOYED 2026-12-02. Confirm on production (SiteGround PHP is `/usr/local/bin/php`; add `--force` to seeders):
+   `composer dump-autoload`; `db:seed --class=JobApplicantStageStatusPermissionSeeder` (copies `jobapplicants-change-status`
+   holders to the six `jobapplicants-<stage>-change-status`; Branch Manager: Screening, Exam, B.I only);
+   `db:seed --class=DashboardPermissionSeeder` (`dashboard-view` to every existing role except the phase roles — without it
+   nobody sees the Dashboard); `permission:cache-reset`; `config:cache`; the `npm run prod` build is on the server
+   (`public/js` is not in git). Never run the portal's `PermissionSeeder` (it lists ~66 unused template permissions).
+2. **vueportal**: deploy; `composer dump-autoload`; `php artisan db:seed --class=PermissionSeeder`;
+   `php artisan db:seed --class=RecruitmentStageStatusPermissionSeeder` (copies `careers-update-status` holders to the
+   six `careers-<stage>-change-status`; Branch Manager: Screening, Exam, B.I only); `php artisan permission:cache-reset`.
+3. **React**: deploy.
+
+**Granting the permissions — nothing to do by hand.** The two seeders give the new permissions to every role (and
+direct user) that held the old one, so every existing user keeps exactly today's access; a new user added to an
+existing role gets them through the role. Tick them only for:
+- a **new role** — tick the phases it may change (without one it can view that phase but not change it);
+- **restricting** a role — e.g. remove `careers-initial-interview-change-status` (HRIS) /
+  `jobapplicants-initial-interview-change-status` (portal) to make it view-only for Initial Interview.
+
+Unchanged, no new permission needed: viewing lists (`careers-*-list` / `jobapplicants-*-list`); endorsing (whoever can
+change Screening; the endorsed branch's Branch Manager sees the applicant with the list permission of its current phase
+and changes it with that phase's change-status permission, as for their own applicants); Failed rows in the HRIS
+(`careers-failed-list`).
+
+**Optional — one role per phase** (to put someone in charge of a phase): `php artisan db:seed --class=JobApplicantPhaseRoleSeeder`
+(portal, after its stage seeder) and `php artisan db:seed --class=RecruitmentPhaseRoleSeeder` (vueportal, after its stage
+seeder). Both create the same six roles — `Recruitment - Screening`, `- Initial Interview`, `- Exam`, `- B.I & Basic Req`,
+`- Final Interview`, `- Orientation` — each with that phase's list + change-status, viewing, files (list, download,
+upload) and SMS / email (HRIS Exam also: online exam send / results; Orientation also: Hired list; portal also
+`jobapplicants-list` for the menu). Not included: other phases' lists, Failed rows, Hiring Details, file delete. Nobody
+gets these roles automatically — assign them on the Users page; a user may hold several.
+
+If a seeder is skipped: portal seeder → nobody can change a status on the portal's own screens (HRIS unaffected);
+vueportal seeder → only Administrators can change a status in the HRIS.
+
+## Daily OT hours limit (2026-12-07)
+
+vueportal `F-HRIS-Staging` `566f7e2`, React `master` `93a819b` (pushed 2026-12-07, not deployed). Order: vueportal,
+then React. Its help topic `ot-hours-limit` comes with the Help Center (vueportal `1e1cfc3`, React `bc2122f`).
+
+1. **vueportal**: deploy; run only its two migrations by path —
+   `php artisan migrate --path=database/migrations/new/2026_12_07_100000_create_overtime_limits_table.php` and
+   `--path=database/migrations/new/2026_12_07_100100_create_overtime_limit_branches_table.php`;
+   `php artisan db:seed --class=PermissionSeeder` (adds `overtime-limit-list/-create/-edit/-delete`, given to
+   Administrator); `php artisan permission:cache-reset`.
+   (Done locally 2026-12-07: both migrations, the seeder, permission cache cleared.)
+2. **React**: deploy.
+3. Tick `overtime-limit-*` for the HR / payroll role that sets the memos (Roles page). Until a limit is
+   created nothing changes for filing.
+
+## Help Center (2026-12-07)
+
+Pushed 2026-12-14: vueportal `1e1cfc3`, React `bc2122f`. Deploy after "Daily OT hours limit" (its help
+topic moves to Time & Leave). Order: vueportal, then React.
+
+1. **vueportal**: deploy; `composer dump-autoload` (new seeder);
+   `php artisan migrate --path=database/migrations/new/2026_12_07_110000_add_help_center_fields_to_assistant_topics_table.php`
+   (existing topics keep their payroll-assistant audience); `php artisan db:seed --class=PermissionSeeder`
+   (`help-center-manage`); `php artisan db:seed --class=HelpCenterTopicSeeder` (23 topics);
+   `php artisan db:seed --class=PayrollAssistantTopicSeeder` (only adds missing ones); `php artisan permission:cache-reset`.
+2. **React**: deploy. The menu's Payroll → Help → Payroll Assistant is replaced by **Help Center** (bottom of the
+   menu, everyone); old `/payroll-assistant` links redirect.
+3. Tick `help-center-manage` for whoever maintains the help (the Payroll Manager keeps editing through
+   `payroll-assistant-manage`).
+(Done locally 2026-12-07: migration, the three seeders, permission cache cleared.)
+
+## Visit log — recruitment-portal (2026-12-07)
+
+Pushed 2026-12-14: recruitment-portal `2cab386`. Logs every request that reaches Laravel to `visit_logs` (no bodies, passwords
+or tokens). Nothing to set in `.env` — optional `VISIT_LOG_ENABLED=false` turns it off, `VISIT_LOG_RETENTION_DAYS`
+(default 90).
+
+1. **recruitment-portal**: deploy; `composer dump-autoload` (new command);
+   `php artisan migrate --path=database/migrations/2026_12_07_120000_create_visit_logs_table.php --force`
+   (by path — the portal has old unrelated migrations pending); **`php artisan config:cache`** (new
+   `config/visit_log.php` — with a stale cache nothing is logged).
+2. Check the scheduler cron runs `schedule:run` (it already drives `tokens:scan-expiration`) — `visit-logs:prune`
+   runs daily 01:30.
+3. After deploying, open a few pages and look at the newest `visit_logs` rows: if `ip` is SiteGround's / a proxy's
+   address for every visitor instead of the real one, `TrustProxies` must list that proxy before the IPs are useful.
+   Watch the table size against the hosting's database quota for the first week.
+(Done locally 2026-12-07: migration run, tested, test rows removed.)
 
 ## Meeting items (2026-12-10)
 
