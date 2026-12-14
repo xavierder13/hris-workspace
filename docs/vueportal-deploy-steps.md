@@ -441,10 +441,13 @@ Order: careers portal first, then vueportal, then React, then the exam app.
    `/usr/local/bin/php artisan db:seed --class=OnlineExamSeeder --force` ran (re-running is safe); `.env`
    `EXAM_APP_URL=https://exam.<domain>` once the exam app is up, then `/usr/local/bin/php artisan config:cache`.
    Failed Remarks are entered in the HRIS (React) only — the portal's own screens have no field for them.
+   Also `2bd14bb` (mail sender, code included in `61d40a8`) — confirm on production: if `.env` has `MAIL_USERNAME=apikey` (SendGrid), set `MAIL_FROM_ADDRESS` to a SendGrid
+   verified sender (+ `MAIL_FROM_NAME`) before `config:clear` — else every portal email fails ("[apikey] does not comply
+   with RFC 2822"). The SendGrid key committed in `.env.example` is public: replace it and use only the new one.
 2. **vueportal**: deploy `301a0ec`, `bc42a96`, `ef454c6`; `php artisan migrate --path=database/migrations/new/2026_11_25_100000_add_asset_type_to_company_assets_table.php`;
    `php artisan db:seed --class=PermissionSeeder`; `php artisan db:seed --class=ManpowerRequestRoleSeeder`.
    Grant `careers-online-exam-send` / `-results` / `-settings` to the recruitment roles (Administrator has them).
-3. **React**: deploy (`2552163` … `b3f7163`).
+3. **React**: deploy (`2552163` … `4db06c3`).
 4. **recruitment-exam** → SiteGround subdomain: build with the production `VITE_API_BASE_URL`, upload `dist/` (with `.htaccess`), SSL — its README.
 
 ## Screening endorsement + per-stage status permissions (2026-12-02)

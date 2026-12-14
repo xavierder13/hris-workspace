@@ -32,8 +32,8 @@ commit and the files below) and delete what is no longer open.
   built (175 tests), each contract-checked against vueportal. **Next: 6d —
   DTR, My Attendance.** Then 7 Payroll, 8 Separation, 9 Cut-over (list below).
 - Repos (check before relying on it): GitHub `xavierder13/hris-api`
-  `master`; recruitment-portal `master` = `61d40a8`, deployed to production
-  2026-12-02 (only `public/mix-manifest.json` is modified locally — a build file).
+  `master`; recruitment-portal `master` = `2cab386`; production runs `61d40a8`
+  (deployed 2026-12-02).
 
 ## hris-api port
 
@@ -141,13 +141,15 @@ HRIS user pickers = employees (linked users) + Administrators (`User::employeeOr
 Approving Officers via `access_chart/index?employees_only`; vueportal `e6cb7de`, React `7ca4c5e`; 2026-11-25): tinker-checked;
 21 of 29 current approving officers aren't linked — HR to link them. Audit Trail user filter left on every user. Port to hris-api.
 
-New recruitment process (2026-11-25, all committed locally, **not pushed**; deploy steps in `docs/vueportal-deploy-steps.md` "New recruitment process"):
+New recruitment process (2026-11-25, pushed; deploy steps in `docs/vueportal-deploy-steps.md` "New recruitment process"):
 Failed remarks required per stage (portal `9e9abaf`, React `2552163`); referral lists Export (React `c38165d`);
 Company Asset type (vueportal `301a0ec`, React `be768ad`); mass upload of approved (Open) MRFs (vueportal `bc42a96`,
 React `edcd22d`); online examination — sample MPQ / MDQ, expiring links (hours / days setting), new repo
-`recruitment-exam/` (`e5ccc1b`, no remote yet), portal `61fa334`, vueportal `ef454c6`, React `b3f7163`.
-Migrations not run locally (blocked here — user to run), so none of it is live-tested beyond tinker (gateway rules,
-MRF import in a rolled-back transaction, exam scoring); browser-test all five after migrating. Exam questions are
+`recruitment-exam/` (GitHub `xavierder13/recruitment-exam`), portal `61fa334`, vueportal `ef454c6`, React `b3f7163`.
+Local DB migrated and OnlineExamSeeder run (2026-11-25); not yet browser-tested end to end. Fixed after: Update Status
+locked steps 2–5 for everyone (React `42a6159`), portal emails sent from "apikey" (portal `2bd14bb`; the local SendGrid
+key is rejected — new key + verified sender needed before mail can be tested). TEST applicants 31903–31908 (one per
+stage, user's email / mobile) are in the local careers DB — delete when done. Exam questions are
 edited in `OnlineExamSeeder` only (no editor UI); SMS for exam links not built. Port to hris-api.
 
 Screening endorsement + per-stage status permissions (2026-12-02; portal `61d40a8` DEPLOYED to production 2026-12-02 — confirm
@@ -156,6 +158,32 @@ Branch"; that branch sees the applicant with the list permission of its current 
 (`jobapplicants-` / `careers-<stage>-change-status`); endorsed branch pre-filled in Initial Interview Branch Preference. Phase roles
 (`Recruitment - <phase>`), portal `dashboard-view`, portal Role pages like vueportal's. Failed rows by `careers-failed-list`.
 Open: Failed Remarks exist only in the HRIS screens (not the portal's own); React browser test. Port to hris-api.
+
+Requirement files: recruitment → Employee Master Data (user request 2026-12-12; **planned, not built**). Today New Hired
+→ Sync copies a new hire's portal files (vueportal `f981c61`, `CareersRequirementService`); hires synced earlier, late
+uploads and failed copies can't be pulled: logged applicants leave the New Hired list, and
+`employee_new_hired_sync_logs` keeps only the applicant id.
+- **Rules (user's decision) — every pull: new sync, backfill, per-employee button:**
+  1. Once synced, the file is **deleted from the recruitment portal**.
+  2. **Confirm the file is at its destination before deleting it** completely from the portal. Not confirmed = the
+     portal file stays and is reported.
+- To build:
+  1. Sync log gets `employee_id` (migration), filled on every new sync.
+  2. Move the matching in `EmployeeReferralService::syncReferredEmployees()` (code → sync time → name + middle name +
+     birthdate → name + birthdate; one clear match only) to a shared service; use it to fill the old log rows. The
+     unmatched / ambiguous are listed for HR to link by hand.
+  3. **Sync Requirements from Careers** (Administrator, Sync & Updates): preview (matched, unmatched, files to copy),
+     then copy in batches (1,842 log rows at the hris-api copy).
+  4. **Pull files from Careers** button on the employee record (late uploads, failed copies).
+  5. Copy → confirm → delete for the rules above. Proposed check: the file exists on the `webportal-vue` disk, its size /
+     checksum equals the portal's, and its `EmployeeMasterDataFile` row is saved. Today `copy()` ignores a failed
+     `Storage::put()` and still saves the row — fix first. Needs a new portal gateway endpoint: `file_delete` refuses
+     the Resume and any file after the Final Interview is passed, i.e. every hire's. Log each deletion.
+  6. Port to hris-api (its New Hired sync has no file copy yet).
+- Watch: never re-send old applicants through `sync_hired` (a corrected name / birthdate creates a second employee);
+  skipped types (e.g. `.doc`) and failed copies are never deleted from the portal; documents HR already uploaded by hand
+  would be duplicated; the gateway needs a signed-in HRIS user (a plain artisan command is refused); portal screens /
+  exports that list a hire's requirements will show none after deletion; back up the portal files before the first run.
 
 To fix / build (not scheduled):
 - Daily OT hours limit (company memo; 2026-12-07; pushed vueportal F-HRIS-Staging `566f7e2`, React `93a819b`; not deployed):
