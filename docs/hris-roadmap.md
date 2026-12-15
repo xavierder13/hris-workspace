@@ -34,6 +34,9 @@ commit and the files below) and delete what is no longer open.
 - Repos (check before relying on it): GitHub `xavierder13/hris-api`
   `master`; recruitment-portal `master` = `2cab386`; production runs `61d40a8`
   (deployed 2026-12-02).
+- **UAT Management** (2026-12-15, pushed to `xavierder13/uat-management`, branch `master`; Help Center included): its own project `~/projects/uat-management` (Laravel 13 + React,
+  own database and accounts), reusable for other systems; the HRIS is its first template. http://localhost:5176. Nothing of it is in vueportal.
+  HRIS UAT order: short Access & Setup → Recruitment / Onboarding → Employee Master Data → Offboarding → MRF → Time & Leave → Payroll → KPI.
 
 ## hris-api port
 

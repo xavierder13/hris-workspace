@@ -108,6 +108,13 @@ been worked on since.
   conventions, the porting checklist. Port status: roadmap "hris-api port".
 - **Contract check**: `scripts/contract-compare.py` + `contract-endpoints.json`.
 
+## ../uat-management (outside this workspace folder)
+
+- **Detected role(s)**: `backend/` Laravel 13 API + `frontend/` React 19 SPA in one repository: the UAT Management system
+  (made from laravel-react-starter, 2026-12-15). Own database and accounts; no integration with the HRIS repositories.
+- **Docker**: app http://localhost:5176, API 8250, phpMyAdmin 8251, MySQL 3325.
+- **CLAUDE.md**: at its root and in both folders.
+
 ## Integration boundaries
 
 - **API base URL**: frontend's `.env` sets

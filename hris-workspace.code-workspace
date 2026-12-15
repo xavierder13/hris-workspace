@@ -10,7 +10,8 @@
     { "name": "reactjs-ant-design (React HRIS frontend)", "path": "reactjs-ant-design" },
     { "name": "recruitment-portal (Laravel careers portal)", "path": "recruitment-portal" },
     { "name": "hris-api (Laravel 13 HRIS backend, port in progress)", "path": "hris-api" },
-    { "name": "recruitment-exam (React online exam app)", "path": "recruitment-exam" }
+    { "name": "recruitment-exam (React online exam app)", "path": "recruitment-exam" },
+    { "name": "uat-management (UAT app: Laravel 13 + React)", "path": "../uat-management" }
   ],
   "settings": {
     // The repos already appear as their own roots — don't list them twice
