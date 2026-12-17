@@ -28,9 +28,9 @@ commit and the files below) and delete what is no longer open.
   passphrase (asked on every pull), `/root/.ssh/reactjs-ant-design`, alias `git@github-reactjs-ant-design:…`;
   `pull.ff only` set for root. Update: `git pull` → `docker compose -f docker-compose.prod.yml up -d --build`.
   The referral pages need the vueportal / recruitment-portal referral changes deployed first (vueportal `088ef3a`, portal `a86f288`, pushed 2026-11-26).
-- **hris-api** (Laravel 13 port of vueportal's HRIS backend): phases 0–6c
-  built (175 tests), each contract-checked against vueportal. **Next: 6d —
-  DTR, My Attendance.** Then 7 Payroll, 8 Separation, 9 Cut-over (list below).
+- **hris-api** (Laravel 13 port of vueportal's HRIS backend): phases 0–6d
+  built (188 tests), each contract-checked against vueportal. **Next: 7 —
+  Payroll.** Then 8 Separation, 9 Cut-over (list below).
 - Repos (check before relying on it): GitHub `xavierder13/hris-api`
   `master`; recruitment-portal `master` = `2cab386`; production runs `61d40a8`
   (deployed 2026-12-02).
@@ -58,8 +58,8 @@ Phases (detail and deliberate differences: `hris-api/docs/port-history.md`):
 | 4a / 4b | Recruitment gateway (+ New Hired sync) / Manpower Request | 2026-11-18 |
 | 5 | KPI Management | 2026-11-18 |
 | 6a / 6b / 6c | Shifts & default schedules / biometric devices & attendance / leave, time entries, overtime, My Filing | 2026-11-18 / 19 / 19 |
-| **6d** | **DTR, My Attendance** — next | |
-| 7 | Payroll — settings + assignments, employers, banks / accounts, compensation, allowances, contributions + tables, deductions, adjustments, cut-offs (+ the filing switch), payroll runs, 13th month, reports & compliance, payslips, Payroll Assistant (+ topics seeder). Already started in 6c: `Payroll\PayrollRunService` (paid / locked filings), `PayrollCutoffService::assertFilingOpen`, `PayrollSettingService::dayType`, `PayPremiumRate::DAY_TYPES` | |
+| 6d | DTR (Timekeeping), My Attendance (+ date range) | 2026-12-17 |
+| **7** | **Payroll** — next — settings + assignments, employers, banks / accounts, compensation, allowances, contributions + tables, deductions, adjustments, cut-offs (+ the filing switch), payroll runs, 13th month, reports & compliance, payslips, Payroll Assistant (+ topics seeder). Already started in 6c / 6d: `Payroll\PayrollRunService` (paid / locked filings), `PayrollCutoffService::assertFilingOpen`, `PayrollSettingService::dayType / current / holidaysFor`, `PayrollSettingAssignmentService::overridesFor / apply`, `PayPremiumRate::DAY_TYPES`; tables `payroll_settings`, `payroll_setting_assignments` | |
 | 8 | Separation — Clearance (+ setup), offboarding links, final pay | |
 | 9 | Cut-over — full contract check, React `VITE_API_BASE_URL` → hris-api, browser test pass, production compose / deploy plan, vueportal HRIS routes retired (decision for the user then) | |
 | 10 | Optional: Recruitment (ATS) inside hris-api — below | |
@@ -70,6 +70,10 @@ Open items:
   the Payroll group (`payroll_due`, `pending_filings_due`, `no_salary`,
   `next_year_*`) and `clearance_overdue` come with phases 7–8.
 - **Docker image gained `pdo_sqlsrv`** (6b) — rebuild it on every device / server.
+- **vueportal features built after 2026-11-19 are not in hris-api yet** (6d ported only My Attendance's
+  date range): the 2026-12-10 meeting items, referral views, Help Center, OT Hours Limits, endorsement /
+  per-stage permissions, HRIS user pickers, MRF mass upload, asset type … — each roadmap line below says
+  "Port to hris-api"; take them with their module's phase or before cut-over.
 - **Production config:** `WEBPORTAL_VUE_ROOT` / `LEGACY_PUBLIC_ROOT`
   (uploads), `CNC_MSSQL_*` + `LEGACY_APP_KEY` (KPI compute), `BIOBRIDGE_DB_*`;
   at cut-over turn vueportal's biometric schedule / listener off and
